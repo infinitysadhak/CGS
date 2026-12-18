@@ -1,0 +1,128 @@
+# Edit the values marked CHANGE, then: oc new-project cgs && oc apply -f deploy/openshift.yaml
+# The API listens on 127.0.0.1, so people can only reach it through the oauth-proxy sign-in.
+apiVersion: v1
+kind: Secret
+metadata: {name: cgs}
+stringData:
+  POSTGRESQL_PASSWORD: CHANGE-letters-and-digits
+  CGS_DSN: postgresql://cgs:CHANGE-letters-and-digits@cgs-db:5432/cgs
+  session: CHANGE-32-random-characters-here
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: cgs}
+data:                       # CHANGE: service addresses and the exact served model names
+  CGS_EXTRACTOR_URL: http://qwen.models.svc:8000/v1
+  CGS_EXTRACTOR_MODEL: qwen3-30b-a3b
+  CGS_EXTRACTOR_CONTEXT: "16384"
+  CGS_VERIFIER_URL: http://llama8b.models.svc:8000/v1
+  CGS_VERIFIER_MODEL: llama-3.1-8b-instruct
+  CGS_VERIFIER_CONTEXT: "4096"
+  CGS_REASONER_URL: http://scout.models.svc:8000/v1
+  CGS_REASONER_MODEL: llama-4-scout-17b-16e-instruct
+  CGS_REASONER_CONTEXT: "131072"
+  CGS_CONCURRENCY: "4"
+  CGS_DATA: /data
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: cgs-files}
+data:                       # CHANGE: the OpenShift user names of your approvers
+  users.yaml: |
+    l1: [l1.approver]
+    l2: [l2.approver]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cgs
+  annotations:
+    serviceaccounts.openshift.io/oauth-redirectreference.cgs: '{"kind":"OAuthRedirectReference","apiVersion":"v1","reference":{"kind":"Route","name":"cgs"}}'
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: cgs-db}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 50Gi}}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: cgs-quarantine}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 10Gi}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cgs-db}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: cgs-db}}
+  template:
+    metadata: {labels: {app: cgs-db}}
+    spec:
+      containers:
+        - name: postgres
+          image: registry.redhat.io/rhel9/postgresql-16
+          env:
+            - {name: POSTGRESQL_USER, value: cgs}
+            - {name: POSTGRESQL_DATABASE, value: cgs}
+            - {name: POSTGRESQL_PASSWORD, valueFrom: {secretKeyRef: {name: cgs, key: POSTGRESQL_PASSWORD}}}
+          ports: [{containerPort: 5432}]
+          readinessProbe: {exec: {command: [/usr/libexec/check-container]}, periodSeconds: 10, timeoutSeconds: 5}
+          resources: {requests: {cpu: "1", memory: 4Gi}, limits: {memory: 8Gi}}
+          volumeMounts: [{name: data, mountPath: /var/lib/pgsql/data}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: cgs-db}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: cgs-db}
+spec: {selector: {app: cgs-db}, ports: [{port: 5432}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cgs}
+spec:
+  replicas: 1               # keep at 1: the API and worker share the quarantine volume
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: cgs}}
+  template:
+    metadata: {labels: {app: cgs}}
+    spec:
+      serviceAccountName: cgs
+      containers:
+        - name: api
+          image: image-registry.openshift-image-registry.svc:5000/cgs/cgs:latest
+          envFrom: [{configMapRef: {name: cgs}}]
+          env: [{name: CGS_DSN, valueFrom: {secretKeyRef: {name: cgs, key: CGS_DSN}}}]
+          readinessProbe: {exec: {command: [python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=4)"]}, periodSeconds: 10, timeoutSeconds: 6}
+          resources: {requests: {cpu: 500m, memory: 512Mi}, limits: {memory: 2Gi}}
+          volumeMounts: &mounts
+            - {name: data, mountPath: /data}
+            - {name: users, mountPath: /opt/app-root/src/config/users.yaml, subPath: users.yaml}
+        - name: worker
+          image: image-registry.openshift-image-registry.svc:5000/cgs/cgs:latest
+          command: [python, -m, cgs.pipeline]
+          envFrom: [{configMapRef: {name: cgs}}]
+          env: [{name: CGS_DSN, valueFrom: {secretKeyRef: {name: cgs, key: CGS_DSN}}}]
+          resources: {requests: {cpu: "1", memory: 1Gi}, limits: {memory: 4Gi}}
+          volumeMounts: *mounts
+        - name: sign-in
+          image: registry.redhat.io/openshift4/ose-oauth-proxy-rhel9:v4.17   # CHANGE to your cluster version
+          args: [--provider=openshift, --https-address=:8443, --http-address=, --upstream=http://127.0.0.1:8080, --openshift-service-account=cgs,
+                 --tls-cert=/tls/tls.crt, --tls-key=/tls/tls.key, --cookie-secret-file=/secret/session, --upstream-timeout=30m]
+          ports: [{containerPort: 8443}]
+          volumeMounts: [{name: tls, mountPath: /tls}, {name: secret, mountPath: /secret}]
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: cgs-quarantine}}
+        - {name: users, configMap: {name: cgs-files}}
+        - {name: tls, secret: {secretName: cgs-tls}}
+        - {name: secret, secret: {secretName: cgs, items: [{key: session, path: session}]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: cgs, annotations: {service.beta.openshift.io/serving-cert-secret-name: cgs-tls}}
+spec: {selector: {app: cgs}, ports: [{port: 8443}]}
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata: {name: cgs, annotations: {haproxy.router.openshift.io/timeout: 30m}}
+spec: {to: {kind: Service, name: cgs}, port: {targetPort: 8443}, tls: {termination: reencrypt}}

@@ -1,0 +1,26 @@
+# Starter classes for low-level designs: products, hosts, virtual machines, networks and subnets.
+# Nothing here changes until L1 and L2 approve it in the portal.
+classes:
+  Product: {description: "A software or hardware product named in a design, not one deployed node"}
+  SoftwareProduct: {parent: Product, description: "Software used in a solution, for example an operating system, cloud platform, VNF manager or VNF software"}
+  HardwareModel: {parent: Product, description: "A model of server, switch or other equipment"}
+  Host: {description: "One physical server, hypervisor or switch, with its own name"}
+  VirtualMachine: {description: "One virtual machine or VNF component instance"}
+  NetworkSegment: {description: "A named network or VLAN, for example OAM or S5"}
+  Subnet: {description: "An IP subnet, written as a prefix"}
+relations:
+  made_by: {domain: Product, range: Vendor, single: true, description: "Company that makes the product"}
+  uses_software: {domain: NetworkFunction, range: SoftwareProduct, description: "Software a node is built on"}
+  hardware_model: {domain: Host, range: HardwareModel, single: true, description: "Model of this server or switch"}
+  installed_at: {domain: Host, range: Site, single: true, description: "Site where the equipment stands"}
+  part_of: {domain: VirtualMachine, range: NetworkFunction, single: true, description: "Node this virtual machine belongs to"}
+  runs_on: {domain: VirtualMachine, range: Host, description: "Server the virtual machine runs on"}
+  uses_network: {domain: NetworkFunction, range: NetworkSegment, description: "Network the node is connected to"}
+  has_subnet: {domain: NetworkSegment, range: Subnet, description: "Subnet used by the network"}
+attributes:
+  product_version: {domain: SoftwareProduct, type: text, description: "Release of the software. Designs can use different releases, so several are allowed"}
+  purpose: {domain: Product, type: text, description: "What the product is used for, for example VNFM or cloud platform"}
+  host_ip: {domain: Host, type: text, identifying: true, description: "Management address of the host"}
+  vm_ip: {domain: VirtualMachine, type: text, description: "Address of the virtual machine"}
+  vlan_id: {domain: NetworkSegment, type: text, description: "VLAN number"}
+  gateway: {domain: Subnet, type: text, description: "Default gateway of the subnet"}

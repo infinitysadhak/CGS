@@ -1,0 +1,68 @@
+# Test set for the MADE-UP files from tools/make_samples.py. Copy this file to label your own documents.
+documents: ../samples          # folder with the files, relative to this one
+nf_type: PCRF
+as_of: 2026-11-30              # the date the documents describe
+
+# Different names for one thing. Facts count as correct under any of them.
+names:
+  PCRF-MUM-01: [Mumbai PCRF A]
+  Mumbai: [MUM]
+  Delhi: [DEL]
+
+# Every fact a person would take from these files, as: subject | relation or attribute | value
+# Label each listed file completely. Anything CGS finds that is missing here is reported for you to judge.
+facts:
+  Node_Inventory.xlsx:
+    - PCRF-MUM-01 | nf_type | PCRF
+    - PCRF-MUM-01 | supplied_by | Oracle
+    - PCRF-MUM-01 | located_in | Mumbai
+    - PCRF-MUM-01 | management_ip | 192.0.2.14
+    - PCRF-MUM-01 | software_version | "15.0"
+    - PCRF-MUM-02 | nf_type | PCRF
+    - PCRF-MUM-02 | supplied_by | Oracle
+    - PCRF-MUM-02 | located_in | Mumbai
+    - PCRF-MUM-02 | management_ip | 192.0.2.15
+    - PCRF-MUM-02 | software_version | "15.0"
+    - PCRF-DEL-01 | nf_type | PCRF
+    - PCRF-DEL-01 | supplied_by | Oracle
+    - PCRF-DEL-01 | located_in | Delhi
+    - PCRF-DEL-01 | management_ip | 192.0.2.30
+    - PCRF-DEL-01 | software_version | "15.0"
+    - PCRF-CHN-01 | nf_type | PCRF
+    - PCRF-CHN-01 | supplied_by | Oracle
+    - PCRF-CHN-01 | located_in | Chennai
+    - PCRF-CHN-01 | management_ip | 192.0.2.40
+    - PCRF-CHN-01 | software_version | "15.0"
+  Capacity_Report.xlsx:
+    - PCRF-MUM-01 | licensed_capacity | 2000000
+    - PCRF-MUM-01 | used_capacity | 1500000
+    - PCRF-MUM-02 | licensed_capacity | 2000000
+    - PCRF-MUM-02 | used_capacity | 1300000
+    - PCRF-DEL-01 | licensed_capacity | 15 lakh
+    - PCRF-DEL-01 | used_capacity | 900000
+    - PCRF-CHN-01 | licensed_capacity | 1000000
+  PCRF_HLD.docx:
+    - PCRF-MUM-01 | supplied_by | Oracle
+    - PCRF-MUM-01 | located_in | Mumbai
+    - PCRF-DEL-01 | supplied_by | Oracle
+    - PCRF-DEL-01 | located_in | Delhi
+    - PCRF-MUM-01 | connects_to | DRA-MUM-01
+    - PCRF-MUM-01 | uses_interface | Gx
+    - PCRF-MUM-01 | redundancy_model | active-standby
+    - PCRF-MUM-01 | supports | Usage Monitoring
+
+# Facts that look right but must NOT be published without a person, for example plans.
+traps:
+  - PCRF-DEL-01 | supports | Sponsored Data
+
+# Questions from your teams. `expect` lists words or numbers the answer must contain.
+questions:
+  - ask: What is the capacity utilisation by circle?
+    expect: [Mumbai, 70, Delhi, 60]
+  - ask: What does PCRF-MUM-01 connect to?
+    expect: [DRA-MUM-01, PGW-MUM-01]
+  - ask: How long does a rollback take?
+    expect: [45]
+    source: PCRF_Upgrade_MOP.docx
+  - ask: Who won the cricket match?
+    no_answer: true

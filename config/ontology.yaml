@@ -1,0 +1,29 @@
+# Seed ontology (version 1). After first start the live version is in PostgreSQL;
+# download it from the portal to keep a copy in Git.
+# single: only one value is true at a time.   over_time: newer values close older ones.
+# identifying: two entities sharing this value are probably the same thing.
+classes:
+  NetworkFunction: {description: "A deployed core network node, for example one PCRF instance"}
+  Vendor: {description: "Company that supplies a network function", taxonomy: vendor}
+  Circle: {description: "Telecom circle (region)", taxonomy: circle}
+  Site: {description: "Data centre or physical location"}
+  Interface: {description: "Named reference point or protocol interface, for example Gx"}
+  Feature: {description: "A named capability of a network function"}
+  Procedure: {description: "An operational procedure such as an upgrade"}
+relations:
+  supplied_by: {domain: NetworkFunction, range: Vendor, single: true, description: "Vendor of the node"}
+  located_in: {domain: NetworkFunction, range: Circle, single: true, description: "Circle the node serves"}
+  hosted_at: {domain: NetworkFunction, range: Site, single: true, description: "Site where the node runs"}
+  connects_to: {domain: NetworkFunction, range: NetworkFunction, description: "Signalling or data peer"}
+  uses_interface: {domain: NetworkFunction, range: Interface, description: "Interface the node exposes"}
+  supports: {domain: NetworkFunction, range: Feature, description: "Feature available on the node"}
+  applies_to: {domain: Procedure, range: NetworkFunction, description: "Node a procedure is for"}
+attributes:
+  nf_type: {domain: NetworkFunction, type: text, single: true, taxonomy: core, description: "Type, for example PCRF"}
+  software_version: {domain: NetworkFunction, type: text, single: true, over_time: true, description: "Installed release"}
+  management_ip: {domain: NetworkFunction, type: text, single: true, identifying: true, description: "OAM address"}
+  realm: {domain: NetworkFunction, type: text, single: true, description: "Diameter realm"}
+  licensed_capacity: {domain: NetworkFunction, type: number, unit: sessions, single: true, over_time: true, description: "Licensed sessions"}
+  used_capacity: {domain: NetworkFunction, type: number, unit: sessions, single: true, over_time: true, description: "Sessions in use at peak"}
+  redundancy_model: {domain: NetworkFunction, type: text, single: true, description: "For example active-standby"}
+  rollback_time: {domain: Procedure, type: text, single: true, description: "Time needed to roll back"}

@@ -1,0 +1,36 @@
+# Starting taxonomy. tools/import_workbook.py can replace the document tree
+# from your inventory workbook. Nest with `children`; list other spellings in `aliases`.
+- id: core
+  label: Converged Services Core
+  children:
+    - {id: 5gc, label: 5GC}
+    - id: epc
+      label: EPC
+      children:
+        - {id: pcrf, label: PCRF, aliases: [Policy and Charging Rules Function]}
+        - {id: hss, label: HSS, aliases: [Home Subscriber Server]}
+        - {id: pgw, label: PGW, aliases: [P-GW, PDN Gateway]}
+        - {id: dra, label: DRA, aliases: [Diameter Routing Agent]}
+    - id: ims
+      label: IMS
+      children:
+        - {id: sbc, label: SBC, aliases: [Session Border Controller]}
+    - {id: ild, label: ILD}
+    - {id: iot, label: IOT}
+    - {id: regulatory, label: Regulatory}
+    - {id: vas, label: VAS}
+    - {id: wifi, label: WIFI}
+    - {id: automation, label: Automation}
+- id: circle
+  label: Circle
+  children:
+    - {id: circle-mum, label: Mumbai, aliases: [MUM]}
+    - {id: circle-del, label: Delhi, aliases: [DEL]}
+    - {id: circle-kar, label: Karnataka, aliases: [KAR, KTK]}
+    - {id: circle-guj, label: Gujarat, aliases: [GUJ]}
+- id: vendor
+  label: Vendor
+  children:
+    - {id: vendor-oracle, label: Oracle, aliases: [Oracle Communications]}
+    - {id: vendor-nokia, label: Nokia}
+    - {id: vendor-ericsson, label: Ericsson}

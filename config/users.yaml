@@ -1,0 +1,6 @@
+# Who may approve. L1 and L2 must be different people for ontology changes.
+# Admins set the model addresses. They cannot approve unless they are also listed below.
+# Anyone signed in can upload, browse and ask.
+admin: [cgs.admin]
+l1: [l1.approver]
+l2: [l2.approver]

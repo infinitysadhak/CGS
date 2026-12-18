@@ -1,0 +1,39 @@
+You are helping to build a taxonomy and an ontology for a telecom core network knowledge base.
+Read only the attached documents. Do not add anything from general knowledge or from other files.
+
+Return ONE YAML block and nothing else, in exactly this form:
+
+taxonomy:
+  - term: ePDG                         # a shared name: node type, vendor, circle, site, platform, interface, domain
+    under: EPC                         # an existing group below, another term in your list, or a short new group name
+    aliases: [Evolved Packet Data Gateway]
+    source: "File name, page or sheet: the exact words"
+classes:
+  SoftwareProduct:                     # a kind of thing, in CamelCase
+    description: One plain sentence
+    parent: Product                    # optional: a broader class
+    source: "File name, page or sheet"
+relations:
+  made_by:                             # links two classes, in snake_case
+    description: One plain sentence
+    domain: SoftwareProduct
+    range: Vendor
+    single: true                       # true when only one value is possible at a time
+    source: "File name, page or sheet"
+attributes:
+  product_version:                     # a property of one class, in snake_case
+    description: One plain sentence
+    domain: SoftwareProduct
+    type: text                         # text or number
+    source: "File name, page or sheet"
+
+Rules:
+- Every item needs a source from the attached documents. Leave out anything you cannot point to.
+- Never list single devices, host names, IP addresses, versions, people, passwords or other credentials.
+- Vendors, circles and node types are taxonomy terms, not classes.
+- Reuse what already exists and do not repeat it:
+  Taxonomy groups: {GROUPS}
+  Classes: {CLASSES}
+  Relations: {RELATIONS}
+  Attributes: {ATTRIBUTES}
+- Prefer a few broad classes that several documents share over many narrow ones. At most 60 terms and 20 ontology items.

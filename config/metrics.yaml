@@ -1,0 +1,27 @@
+# Semantic model. One approved definition per metric, computed from published facts.
+# A node counts only when it has every value the formula needs.
+licensed_capacity:
+  label: Licensed capacity
+  entity: NetworkFunction
+  sum: licensed_capacity
+  unit: sessions
+  by: [located_in, supplied_by, nf_type]
+used_capacity:
+  label: Used capacity
+  entity: NetworkFunction
+  sum: used_capacity
+  unit: sessions
+  by: [located_in, supplied_by, nf_type]
+capacity_utilisation:
+  label: Capacity utilisation
+  entity: NetworkFunction
+  sum: used_capacity
+  divide_by: licensed_capacity
+  unit: "%"
+  by: [located_in, supplied_by, nf_type]
+node_count:
+  label: Number of nodes
+  entity: NetworkFunction
+  count: true
+  unit: nodes
+  by: [located_in, supplied_by, nf_type, software_version]
